@@ -39,13 +39,19 @@ if (!Array.isArray(posts)) fail('POSTS.json must hold {"posts": [...]}');
 if (posts.length < 1 || posts.length > 4) fail(`expected 1 to 4 posts, found ${posts.length}`);
 
 const seen = new Set<string>();
+const handles = new Set<string>();
 for (const post of posts) {
   if (typeof post !== 'string' || !POST_URL.test(post)) fail(`not a valid X post URL: ${String(post)}`);
   if (seen.has(post)) fail(`duplicate post URL: ${post}`);
   seen.add(post);
+  // The gate requires every post to come from one X account: pull the handle
+  // out of the address and fail when the list mixes accounts.
+  const handle = post.replace(/^https:\/\/(www\.|mobile\.)?(x\.com|twitter\.com)\//, '').split('/')[0];
+  handles.add(handle);
 }
+if (handles.size !== 1) fail(`posts must all come from one X account, found ${handles.size}: ${[...handles].join(', ')}`);
 
 mkdirSync(OUTPUT_DIR, { recursive: true });
 const outPath = join(OUTPUT_DIR, 'POSTS.json');
 writeFileSync(outPath, JSON.stringify({ posts }, null, 2) + '\n', 'utf8');
-console.log(`main.ts: wrote ${posts.length} post(s) to ${outPath}`);
+console.log(`main.ts: wrote ${posts.length} post(s) from @${[...handles][0]} to ${outPath}`);
